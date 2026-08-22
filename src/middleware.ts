@@ -1,5 +1,10 @@
+import NextAuth from "next-auth";
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { authConfig } from "@/lib/auth.config";
+
+// Usa só a config leve (sem Prisma/bcrypt) para o bundle do middleware
+// caber no limite de tamanho de Edge Function da Vercel.
+const { auth } = NextAuth(authConfig);
 
 // Redireciona para /dashboard se o usuário já estiver autenticado.
 const AUTH_ONLY_ROUTES = ["/login", "/register"];
