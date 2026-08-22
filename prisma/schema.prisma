@@ -2,14 +2,12 @@ generator client {
   provider = "prisma-client-js"
 }
 
-// Postgres hospedado (Vercel Postgres / Neon). POSTGRES_PRISMA_URL é a conexão
-// pooled (pgbouncer) usada em runtime; POSTGRES_URL_NON_POOLING é a conexão
-// direta necessária para `prisma db push`/`migrate`. Ambas são injetadas
-// automaticamente pela Vercel ao conectar um banco Postgres ao projeto.
+// Postgres hospedado (Prisma Postgres, via Storage da Vercel). POSTGRES_URL é
+// a conexão direta em Postgres puro (sem precisar da extensão do Prisma
+// Accelerate) — injetada automaticamente pela Vercel ao conectar o banco.
 datasource db {
-  provider  = "postgresql"
-  url       = env("POSTGRES_PRISMA_URL")
-  directUrl = env("POSTGRES_URL_NON_POOLING")
+  provider = "postgresql"
+  url      = env("POSTGRES_URL")
 }
 
 enum Role {
