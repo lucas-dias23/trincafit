@@ -3,7 +3,7 @@ import { startOfDay } from "@/lib/date";
 
 export async function getTodaysWorkoutInfo(userId: string) {
   const plan = await prisma.workoutPlan.findFirst({
-    where: { userId, active: true },
+    where: { userId, active: true, isTemplate: false },
     include: {
       workouts: {
         orderBy: { order: "asc" },
@@ -31,7 +31,7 @@ export async function getTodaysWorkoutInfo(userId: string) {
 
 export async function getTodaysMealInfo(userId: string) {
   const plan = await prisma.mealPlan.findFirst({
-    where: { userId, active: true },
+    where: { userId, active: true, isTemplate: false },
     include: { meals: { orderBy: { time: "asc" }, include: { foodItems: { orderBy: { alternativeGroup: "asc" } } } } },
   });
 

@@ -87,7 +87,7 @@ export async function completeOnboardingAction(input: OnboardingInput) {
     data: { userId, weightKg: data.weightKg },
   });
 
-  const hasWorkoutPlan = await prisma.workoutPlan.findFirst({ where: { userId, active: true } });
+  const hasWorkoutPlan = await prisma.workoutPlan.findFirst({ where: { userId, active: true, isTemplate: false } });
   if (!hasWorkoutPlan) {
     await assignWorkoutPlanForUser(userId, {
       location: data.trainingLocation,
@@ -95,7 +95,7 @@ export async function completeOnboardingAction(input: OnboardingInput) {
     });
   }
 
-  const hasMealPlan = await prisma.mealPlan.findFirst({ where: { userId, active: true } });
+  const hasMealPlan = await prisma.mealPlan.findFirst({ where: { userId, active: true, isTemplate: false } });
   if (!hasMealPlan) {
     await assignMealPlan(userId);
   }

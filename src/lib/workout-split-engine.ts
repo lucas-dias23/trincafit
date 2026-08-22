@@ -86,7 +86,7 @@ export async function assignWorkoutPlanForUser(
   const { template } = match;
 
   await prisma.$transaction([
-    prisma.workoutPlan.updateMany({ where: { userId, active: true }, data: { active: false } }),
+    prisma.workoutPlan.updateMany({ where: { userId, active: true, isTemplate: false }, data: { active: false } }),
     prisma.workoutPlan.create({
       data: {
         userId,
@@ -130,7 +130,7 @@ export type PlanReconciliation = {
 };
 
 async function getActivePlan(userId: string) {
-  return prisma.workoutPlan.findFirst({ where: { userId, active: true } });
+  return prisma.workoutPlan.findFirst({ where: { userId, active: true, isTemplate: false } });
 }
 
 /**
