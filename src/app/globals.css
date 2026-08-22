@@ -1,0 +1,122 @@
+@import "tailwindcss";
+
+:root {
+  --color-ink: #0b0a08;
+  --color-ink-soft: #121009;
+  --color-surface: #17140f;
+  --color-surface-raised: #1e1a13;
+  --color-hairline: #2c2719;
+  --color-hairline-soft: #221e15;
+  --color-bone: #f4efe3;
+  --color-bone-muted: #a89f8b;
+  --color-bone-faint: #6f6858;
+  --color-brass: #c9a44e;
+  --color-brass-soft: #8a7239;
+  --color-brass-tint: #241f11;
+  --color-sage: #7ea083;
+  --color-sage-tint: #1c2620;
+  --color-terracotta: #c1685a;
+  --color-terracotta-tint: #2a1c18;
+}
+
+@theme inline {
+  --font-sans: var(--font-sans);
+  --font-display: var(--font-display);
+
+  --color-ink: var(--color-ink);
+  --color-ink-soft: var(--color-ink-soft);
+  --color-surface: var(--color-surface);
+  --color-surface-raised: var(--color-surface-raised);
+  --color-hairline: var(--color-hairline);
+  --color-hairline-soft: var(--color-hairline-soft);
+  --color-bone: var(--color-bone);
+  --color-bone-muted: var(--color-bone-muted);
+  --color-bone-faint: var(--color-bone-faint);
+  --color-brass: var(--color-brass);
+  --color-brass-soft: var(--color-brass-soft);
+  --color-brass-tint: var(--color-brass-tint);
+  --color-sage: var(--color-sage);
+  --color-sage-tint: var(--color-sage-tint);
+  --color-terracotta: var(--color-terracotta);
+  --color-terracotta-tint: var(--color-terracotta-tint);
+}
+
+* {
+  border-color: var(--color-hairline);
+}
+
+body {
+  background-color: var(--color-ink);
+  color: var(--color-bone);
+  font-family: var(--font-sans);
+  position: relative;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+#__next,
+main {
+  position: relative;
+  z-index: 1;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+::selection {
+  background-color: var(--color-brass);
+  color: var(--color-ink);
+}
+
+.card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-hairline);
+  border-radius: 1.25rem;
+}
+
+.hairline {
+  border-color: var(--color-hairline);
+}
+
+.text-numeral {
+  font-family: var(--font-display);
+  font-feature-settings: "ss01";
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fade-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background-color: var(--color-hairline);
+  border-radius: 999px;
+}

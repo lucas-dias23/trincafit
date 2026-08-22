@@ -1,0 +1,418 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Postgres hospedado (Vercel Postgres / Neon). POSTGRES_PRISMA_URL é a conexão
+// pooled (pgbouncer) usada em runtime; POSTGRES_URL_NON_POOLING é a conexão
+// direta necessária para `prisma db push`/`migrate`. Ambas são injetadas
+// automaticamente pela Vercel ao conectar um banco Postgres ao projeto.
+datasource db {
+  provider  = "postgresql"
+  url       = env("POSTGRES_PRISMA_URL")
+  directUrl = env("POSTGRES_URL_NON_POOLING")
+}
+
+enum Role {
+  ADMIN
+  PROFISSIONAL
+  USUARIO
+}
+
+enum Sex {
+  MASCULINO
+  FEMININO
+  OUTRO
+}
+
+enum GoalType {
+  EMAGRECER
+  GANHAR_MASSA
+  MANTER
+  MELHORAR_CONDICIONAMENTO
+}
+
+enum ActivityLevel {
+  SEDENTARIO
+  LEVE
+  MODERADO
+  ATIVO
+  MUITO_ATIVO
+}
+
+enum TrainingLocation {
+  CASA
+  ACADEMIA
+  AMBOS
+}
+
+enum MuscleGroup {
+  PEITO
+  COSTAS
+  PERNAS
+  OMBROS
+  BRACOS
+  GLUTEOS
+  CORE
+  CORPO_TODO
+  CARDIO
+}
+
+enum Equipment {
+  NENHUM
+  HALTERES
+  BARRA
+  MAQUINA
+  ELASTICO
+  PESO_CORPORAL
+  OUTROS
+}
+
+enum Level {
+  INICIANTE
+  INTERMEDIARIO
+  AVANCADO
+}
+
+enum MealType {
+  CAFE_DA_MANHA
+  LANCHE_MANHA
+  ALMOCO
+  LANCHE_TARDE
+  JANTAR
+  CEIA
+}
+
+enum HabitType {
+  AGUA
+  SONO
+  TREINO
+  ALIMENTACAO
+  PASSOS
+  ROTINA
+  CUSTOM
+}
+
+enum NotificationType {
+  TREINO
+  REFEICAO
+  AGUA
+  CHECKIN
+  PESO
+  HABITO
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(USUARIO)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  profile               Profile?
+  goals                 Goal[]
+  workoutPlans          WorkoutPlan[]
+  workoutLogs           WorkoutLog[]
+  mealPlans             MealPlan[]
+  mealLogs              MealLog[]
+  habits                Habit[]
+  progressMeasurements  ProgressMeasurement[]
+  progressPhotos        ProgressPhoto[]
+  checkIns              CheckIn[]
+  sentMessages          Message[]         @relation("MessageSender")
+  receivedMessages      Message[]         @relation("MessageReceiver")
+  notifications         Notification[]
+  achievements          UserAchievement[]
+  passwordResetTokens   PasswordResetToken[]
+}
+
+model Profile {
+  id                     String            @id @default(cuid())
+  userId                 String            @unique
+  user                   User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  age                    Int?
+  sex                    Sex?
+  heightCm               Float?
+  startWeightKg          Float?
+  activityLevel          ActivityLevel?
+  trainingDaysPerWeek    Int?
+  trainingLocation       TrainingLocation?
+  sessionDurationMin     Int?
+  difficulties           String?
+  dietaryPreferences     String?
+  dietaryRestrictions    String?
+  mealTimesNote          String?
+  trainingTimesNote      String?
+  onboardingCompletedAt  DateTime?
+  createdAt              DateTime          @default(now())
+  updatedAt              DateTime          @updatedAt
+}
+
+model Goal {
+  id             String    @id @default(cuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type           GoalType
+  targetWeightKg Float?
+  startWeightKg  Float?
+  startDate      DateTime  @default(now())
+  targetDate     DateTime?
+  active         Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+}
+
+/// Um WorkoutPlan com isTemplate=true é um "WorkoutSplitTemplate": uma divisão de
+/// treino configurável (nome, descrição, frequência semanal) cujas `workouts`
+/// são as sessões da divisão (ex.: "Peito + Ombros", "Costas"...). O conteúdo de
+/// cada sessão (exercícios/séries/reps) fica em WorkoutExercise, desacoplado da
+/// divisão em si. Quando um usuário é atribuído a uma divisão, o template é
+/// clonado para um WorkoutPlan com isTemplate=false pertencente a ele.
+model WorkoutPlan {
+  id          String           @id @default(cuid())
+  userId      String
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  location    TrainingLocation
+  level       Level
+  /// Frequência semanal (nº de sessões) para a qual esta divisão foi desenhada.
+  /// Em instâncias de usuário, é copiada do template no momento da atribuição
+  /// e usada para detectar quando o plano ficou desatualizado em relação ao
+  /// perfil (ex.: usuário mudou de 3x para 5x por semana).
+  frequency   Int?
+  isTemplate  Boolean          @default(false)
+  active      Boolean          @default(true)
+  order       Int              @default(0)
+  createdAt   DateTime         @default(now())
+  workouts    Workout[]
+}
+
+model Workout {
+  id                   String            @id @default(cuid())
+  workoutPlanId        String
+  workoutPlan          WorkoutPlan       @relation(fields: [workoutPlanId], references: [id], onDelete: Cascade)
+  name                 String
+  order                Int
+  focus                String
+  level                Level
+  estimatedDurationMin Int
+  exercises            WorkoutExercise[]
+  logs                 WorkoutLog[]
+}
+
+model Exercise {
+  id             String            @id @default(cuid())
+  name           String
+  muscleGroup    MuscleGroup
+  equipment      Equipment
+  level          Level
+  location       TrainingLocation
+  instructions   String
+  cautions       String?
+  musclesWorked  String
+  icon           String?
+  workoutEntries WorkoutExercise[]
+}
+
+model WorkoutExercise {
+  id          String               @id @default(cuid())
+  workoutId   String
+  workout     Workout              @relation(fields: [workoutId], references: [id], onDelete: Cascade)
+  exerciseId  String
+  exercise    Exercise             @relation(fields: [exerciseId], references: [id])
+  order       Int
+  sets        Int
+  reps        String
+  restSeconds Int
+  notes       String?
+  logs        WorkoutExerciseLog[]
+}
+
+model WorkoutLog {
+  id           String               @id @default(cuid())
+  userId       String
+  user         User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workoutId    String
+  workout      Workout              @relation(fields: [workoutId], references: [id], onDelete: Cascade)
+  date         DateTime             @default(now())
+  completedAt  DateTime?
+  exerciseLogs WorkoutExerciseLog[]
+
+  @@unique([userId, workoutId, date])
+}
+
+model WorkoutExerciseLog {
+  id                String          @id @default(cuid())
+  workoutLogId      String
+  workoutLog        WorkoutLog      @relation(fields: [workoutLogId], references: [id], onDelete: Cascade)
+  workoutExerciseId String
+  workoutExercise   WorkoutExercise @relation(fields: [workoutExerciseId], references: [id])
+  load              String?
+  repsCompleted     String?
+  notes             String?
+  completedAt       DateTime?
+
+  @@unique([workoutLogId, workoutExerciseId])
+}
+
+model MealPlan {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  isTemplate Boolean  @default(false)
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  meals      Meal[]
+}
+
+model Meal {
+  id         String     @id @default(cuid())
+  mealPlanId String
+  mealPlan   MealPlan   @relation(fields: [mealPlanId], references: [id], onDelete: Cascade)
+  type       MealType
+  time       String
+  notes      String?
+  foodItems  FoodItem[]
+  logs       MealLog[]
+}
+
+model FoodItem {
+  id               String  @id @default(cuid())
+  mealId           String
+  meal             Meal    @relation(fields: [mealId], references: [id], onDelete: Cascade)
+  name             String
+  quantity         String?
+  isAlternative    Boolean @default(false)
+  alternativeGroup Int?
+}
+
+model MealLog {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mealId      String
+  meal        Meal      @relation(fields: [mealId], references: [id], onDelete: Cascade)
+  date        DateTime
+  completedAt DateTime?
+
+  @@unique([userId, mealId, date])
+}
+
+model Habit {
+  id          String      @id @default(cuid())
+  userId      String
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type        HabitType
+  name        String
+  targetValue Float
+  unit        String
+  active      Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+  logs        HabitLog[]
+}
+
+model HabitLog {
+  id      String   @id @default(cuid())
+  habitId String
+  habit   Habit    @relation(fields: [habitId], references: [id], onDelete: Cascade)
+  date    DateTime
+  value   Float
+
+  @@unique([habitId, date])
+}
+
+model ProgressMeasurement {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      DateTime @default(now())
+  weightKg  Float?
+  waistCm   Float?
+  abdomenCm Float?
+  hipCm     Float?
+  armCm     Float?
+  thighCm   Float?
+  notes     String?
+  createdAt DateTime @default(now())
+}
+
+model ProgressPhoto {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      DateTime @default(now())
+  url       String
+  notes     String?
+  createdAt DateTime @default(now())
+}
+
+model CheckIn {
+  id                    String   @id @default(cuid())
+  userId                String
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  weekStart             DateTime
+  howWasWeek            String?
+  workoutsCompleted     Int?
+  nutritionRating       Int?
+  energyLevel           Int?
+  mainDifficulty        String?
+  improvementGoal       String?
+  notes                 String?
+  professionalFeedback  String?
+  createdAt             DateTime @default(now())
+}
+
+model Message {
+  id         String    @id @default(cuid())
+  senderId   String
+  sender     User      @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  receiverId String
+  receiver   User      @relation("MessageReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+  content    String
+  createdAt  DateTime  @default(now())
+  readAt     DateTime?
+}
+
+model Notification {
+  id            String            @id @default(cuid())
+  userId        String
+  user          User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type          NotificationType
+  title         String
+  body          String
+  scheduledTime String?
+  enabled       Boolean           @default(true)
+  lastSentAt    DateTime?
+}
+
+model Achievement {
+  id          String            @id @default(cuid())
+  key         String            @unique
+  title       String
+  description String
+  icon        String?
+  users       UserAchievement[]
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+}
+
+model UserAchievement {
+  id            String      @id @default(cuid())
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievementId String
+  achievement   Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+  unlockedAt    DateTime    @default(now())
+
+  @@unique([userId, achievementId])
+}
